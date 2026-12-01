@@ -62,6 +62,7 @@ import { tryChargePendingNoShowFee } from "@/utils/membership-fee";
 import { SignaturePad } from "@/components/signature-pad";
 import { ClientDetailsForm } from "@/components/client-details-form";
 import { ClientPolicySection } from "@/components/admin/policy-panel";
+import { MembershipPeriodsCard } from "@/components/admin/membership-periods";
 import { describeError } from "@/lib/describe-error";
 import { downloadIncomeReport } from "@/lib/finance-report";
 import { PAYMENT_LABELS } from "@/lib/finance-workbook";
@@ -3292,6 +3293,7 @@ export function ClientsPanel() {
       // verla en el listado sin tener que abrir la ficha.
       const nowMs = Date.now();
       const memberships = new Map<string, ClientMembership>();
+      const paidUntil = new Map<string, string>();
       for (const t of transactions ?? []) {
         if (t.status !== "completed") continue;
         revenue.set(t.user_id, (revenue.get(t.user_id) ?? 0) + t.amount_cents);
@@ -3306,6 +3308,9 @@ export function ClientsPanel() {
           starts_at: t.access_starts_at,
           ends_at: t.access_ends_at,
         };
+        // Hasta cuándo tiene acceso contando renovaciones ya pagadas.
+        if (t.access_ends_at > (paidUntil.get(t.user_id) ?? ""))
+          paidUntil.set(t.user_id, t.access_ends_at);
         const prev = memberships.get(t.user_id);
         // Prioridad: la activa hoy; si no hay, la próxima en iniciar.
         if (
@@ -3346,7 +3351,12 @@ export function ClientsPanel() {
         doris: dorisBalances.get(p.id) ?? { ul: 0, fb: 0 },
         waiver: signed.has(p.id),
         revenue_cents: revenue.get(p.id) ?? 0,
-        membership: memberships.get(p.id) ?? null,
+        membership: memberships.has(p.id)
+          ? {
+              ...memberships.get(p.id)!,
+              paid_until: paidUntil.get(p.id) ?? memberships.get(p.id)!.ends_at,
+            }
+          : null,
         purchases: purchasesByUser.get(p.id) ?? [],
         refund_events: refunds.get(p.id) ?? 0,
         bookings: bookingsByUser.get(p.id) ?? { total: 0, attended: 0, no_show: 0, cancelled: 0 },
@@ -3384,9 +3394,20 @@ export function ClientsPanel() {
       }
     return [...options.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, "es"));
   }, [data]);
-  const filtered = (data ?? []).filter((c) =>
-    matchesClientPurchaseFilter(c, search, purchaseFilter),
-  );
+  // "Vencen pronto": membresías activas que vencen en los próximos 7 días,
+  // ordenadas de la más próxima a la más lejana.
+  const expiringSoon = purchaseFilter === EXPIRING_FILTER;
+  const filtered = expiringSoon
+    ? (data ?? [])
+        .filter(
+          (c) =>
+            c.membership &&
+            !c.membership.upcoming &&
+            membershipDaysLeft(c.membership.paid_until ?? c.membership.ends_at) <= 7 &&
+            matchesClientPurchaseFilter(c, search, "all"),
+        )
+        .sort((a, b) => a.membership!.ends_at.localeCompare(b.membership!.ends_at))
+    : (data ?? []).filter((c) => matchesClientPurchaseFilter(c, search, purchaseFilter));
 
   const summary = useMemo(() => {
     const totalRevenue = (data ?? []).reduce((sum, c) => sum + c.revenue_cents, 0);
@@ -3459,6 +3480,7 @@ export function ClientsPanel() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos los paquetes</SelectItem>
+            <SelectItem value={EXPIRING_FILTER}>Membresías que vencen en 7 días</SelectItem>
             {purchaseOptions.map(([id, option]) => (
               <SelectItem key={id} value={id}>
                 {option.name} · {option.sales} {option.sales === 1 ? "venta" : "ventas"}
@@ -3538,11 +3560,31 @@ export function ClientsPanel() {
   );
 }
 
+const EXPIRING_FILTER = "__vencen_pronto__";
+
+/** Días que faltan (fecha local de Monterrey) para que venza: 0 = hoy. */
+function membershipDaysLeft(endsIso: string): number {
+  const ymd = (d: Date) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Monterrey",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(d);
+  return Math.round(
+    (new Date(`${ymd(new Date(endsIso))}T12:00:00Z`).getTime() -
+      new Date(`${ymd(new Date())}T12:00:00Z`).getTime()) /
+      86400000,
+  );
+}
+
 type ClientMembership = {
   name: string;
   upcoming: boolean;
   starts_at: string;
   ends_at: string;
+  /** Fin del último periodo pagado (incluye renovaciones ya cobradas). */
+  paid_until?: string;
 };
 
 const fmtShortDate = (iso: string) =>
@@ -3553,17 +3595,29 @@ const fmtShortDate = (iso: string) =>
   }).format(new Date(iso));
 
 function MembershipBadge({ membership }: { membership: ClientMembership }) {
+  const renewed =
+    !membership.upcoming && membership.paid_until && membership.paid_until > membership.ends_at
+      ? membership.paid_until
+      : null;
+  const left = membershipDaysLeft(renewed ?? membership.ends_at);
+  const tone = membership.upcoming ? "amber" : left <= 3 ? "red" : "green";
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] ${
-        membership.upcoming ? TONE_CLASSES["amber"] : TONE_CLASSES["green"]
-      }`}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] ${TONE_CLASSES[tone]}`}
       title={`Vigente del ${fmtShortDate(membership.starts_at)} al ${fmtShortDate(membership.ends_at)}`}
     >
       {membership.upcoming ? "Membresía por iniciar" : "Membresía activa"} · {membership.name} ·{" "}
       {membership.upcoming
         ? `inicia ${fmtShortDate(membership.starts_at)}`
-        : `hasta ${fmtShortDate(membership.ends_at)}`}
+        : renewed
+          ? `hasta ${fmtShortDate(membership.ends_at)} · renovada hasta ${fmtShortDate(renewed)}`
+          : `hasta ${fmtShortDate(membership.ends_at)}${
+              left <= 3
+                ? left <= 0
+                  ? " · vence hoy"
+                  : ` · vence en ${left} ${left === 1 ? "día" : "días"}`
+                : ""
+            }`}
     </span>
   );
 }
@@ -4371,6 +4425,7 @@ function ClientDetailDrawer({ clientId, onClose }: { clientId: string; onClose: 
           ) : null}
 
           <MembershipStatusCard userId={clientId} staffView />
+          <MembershipPeriodsCard clientId={clientId} />
           <CreditLotsSummary userId={clientId} />
           <ClientPolicySection clientId={clientId} />
           <CreditKindAdjuster userId={clientId} />
