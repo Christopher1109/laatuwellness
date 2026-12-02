@@ -22,3 +22,14 @@ describe("Founders Access", () => {
     expect(spotsLeft(25, 3)).toBe(22);
   });
 });
+
+import { isPlanSellableByStaff as sellable } from "./plan-availability";
+describe("isPlanSellableByStaff", () => {
+  const now = new Date("2026-12-02T16:00:00Z");
+  it("ofrece renovaciones aunque su ventana de venta ya pasó", () => {
+    expect(sellable({ available_until: "2026-10-27T05:59:59Z", renews_plan_id: "x" }, now)).toBe(true);
+  });
+  it("respeta la ventana en planes normales", () => {
+    expect(sellable({ available_until: "2026-11-09T05:59:59Z", renews_plan_id: null }, now)).toBe(false);
+  });
+});
