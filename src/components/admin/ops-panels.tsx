@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select";
 import { CreditLotsSummary } from "@/components/credit-lots";
 import { MembershipStatusCard } from "@/components/membership-status";
-import { isPlanInSaleWindow } from "@/lib/plan-availability";
+import { isPlanSellableByStaff } from "@/lib/plan-availability";
 import { mixedSplitError, parsePesos, type MixedMethod } from "@/lib/pos-money";
 import {
   CREDIT_KIND_LABELS,
@@ -515,7 +515,7 @@ export function POSPanel() {
         .order("price_cents");
       if (error) throw error;
       return ((data ?? []) as (PosPlan & { welcome_gift?: boolean })[]).filter(
-        (p) => !p.welcome_gift && isPlanInSaleWindow(p),
+        (p) => !p.welcome_gift && isPlanSellableByStaff(p),
       );
     },
   });
@@ -3990,6 +3990,29 @@ function ClientDetailDrawer({ clientId, onClose }: { clientId: string; onClose: 
     },
   });
 
+  // Renovaciones (Founders semestral / mensual): solo se ofrecen si esta clienta puede renovar.
+  const renewalPlanIds = (plans ?? [])
+    .filter((p) => p.renews_plan_id)
+    .map((p) => p.id)
+    .sort();
+  const { data: renewalBlocks } = useQuery({
+    enabled: showPackages && renewalPlanIds.length > 0,
+    queryKey: ["client-detail-renewal-blocks", clientId, renewalPlanIds.join(",")],
+    queryFn: async () => {
+      const result: Record<string, string> = {};
+      for (const planId of renewalPlanIds) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- función aún no está en los tipos generados
+        const { data, error } = await (supabase.rpc as any)("plan_purchase_block_reason", {
+          _user_id: clientId,
+          _plan_id: planId,
+        });
+        if (error) throw error;
+        if (data) result[planId] = String(data);
+      }
+      return result;
+    },
+  });
+
   const saveNotes = useMutation({
     mutationFn: async (notes: string) => {
       const { error } = await supabase
@@ -4293,7 +4316,11 @@ function ClientDetailDrawer({ clientId, onClose }: { clientId: string; onClose: 
                 {showPackages ? (
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
                     {(plans ?? [])
-                      .filter((p) => isPlanInSaleWindow(p))
+                      .filter(
+                        (p) =>
+                          isPlanSellableByStaff(p) &&
+                          (!p.renews_plan_id || (renewalBlocks != null && !renewalBlocks[p.id])),
+                      )
                       .map((p) => (
                         <div
                           key={p.id}
