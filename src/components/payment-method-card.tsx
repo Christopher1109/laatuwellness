@@ -77,7 +77,7 @@ export function useMyAutoRenewals(userId: string | undefined) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RPC nueva
       const { data, error } = await (supabase.rpc as any)("my_auto_renewals");
       if (error) throw error;
-      return ((data ?? []) as AutoRenewalOption[]) ?? [];
+      return (data ?? []) as AutoRenewalOption[];
     },
   });
 }

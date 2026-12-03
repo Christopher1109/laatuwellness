@@ -18,6 +18,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import { es } from "date-fns/locale";
+import { HOURS, MINUTES, monterreyTime, timeLabel12 } from "@/lib/class-time";
 import { ChevronLeft, ChevronRight, MapPin, Users, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -823,6 +824,7 @@ function ClassDetailDrawer({
   const [showSpotList, setShowSpotList] = useState(true);
   const [showBookMember, setShowBookMember] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [editTime, setEditTime] = useState("06:00");
   const [memberQuery, setMemberQuery] = useState("");
 
   const { data: memberSuggestions } = useQuery({
@@ -924,14 +926,24 @@ function ClassDetailDrawer({
   };
 
   const editClass = useMutation({
-    mutationFn: async (patch: {
+    mutationFn: async (input: {
       room?: string;
       instructor?: string;
       capacity?: number;
       coach_id?: string | null;
       is_tbd?: boolean;
       class_type_id?: string | null;
+      start_time?: string;
     }) => {
+      const { start_time, ...patch } = input;
+      if (start_time) {
+        const { error: timeError } = await supabase.rpc("reschedule_class", {
+          _class_id: classId,
+          _start_time: start_time,
+        });
+        if (timeError) throw new Error(timeError.message);
+        if (Object.keys(patch).length === 0) return;
+      }
       const { data, error } = await supabase
         .from("classes")
         .update({ ...patch, manual_override: true })
@@ -947,9 +959,11 @@ function ClassDetailDrawer({
     },
     onError: (e) =>
       toast.error(
-        e instanceof Error && e.message === "SIN_PERMISO"
+        e instanceof Error && (e.message === "SIN_PERMISO" || e.message.includes("FORBIDDEN"))
           ? "No tienes permisos para editar esta clase."
-          : "No se pudo editar la clase.",
+          : e instanceof Error && e.message.includes("CLASS_TIME_TAKEN")
+            ? "Ya hay otra clase de este programa a esa hora."
+            : "No se pudo editar la clase.",
       ),
   });
 
@@ -1131,7 +1145,13 @@ function ClassDetailDrawer({
               <button onClick={() => setShowBookMember((v) => !v)} className={actionBtnPrimary}>
                 + Registrar miembro o invitado
               </button>
-              <button onClick={() => setShowEdit((v) => !v)} className={actionBtn}>
+              <button
+                onClick={() => {
+                  if (cls) setEditTime(monterreyTime(cls.starts_at));
+                  setShowEdit((v) => !v);
+                }}
+                className={actionBtn}
+              >
                 Editar clase
               </button>
               <button onClick={() => setShowSpotList((v) => !v)} className={actionBtn}>
@@ -1333,12 +1353,59 @@ function ClassDetailDrawer({
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
+              const time = `${String(f.get("hour"))}:${String(f.get("minute"))}`;
+              const moved = time !== monterreyTime(cls.starts_at);
+              if (
+                moved &&
+                reserved.length > 0 &&
+                !confirm(
+                  `Esta clase tiene ${reserved.length} reservación(es). Se conservan, pero no se les avisa del cambio de hora automáticamente. ¿Cambiar a las ${timeLabel12(time)}?`,
+                )
+              )
+                return;
               editClass.mutate({
                 room: String(f.get("room") || cls.room),
                 capacity: Number(f.get("capacity") || cls.capacity),
+                ...(moved ? { start_time: time } : {}),
               });
             }}
           >
+            <fieldset className="text-xs sm:col-span-2">
+              <legend className="eyebrow">Hora de inicio</legend>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <select
+                  name="hour"
+                  aria-label="Hora"
+                  value={editTime.slice(0, 2)}
+                  onChange={(e) => setEditTime(`${e.target.value}:${editTime.slice(3, 5)}`)}
+                  className="h-11 w-24 border border-input bg-transparent px-3 text-base"
+                >
+                  {HOURS.map((h) => (
+                    <option key={h} value={h}>
+                      {h} h
+                    </option>
+                  ))}
+                </select>
+                <span aria-hidden>:</span>
+                <select
+                  name="minute"
+                  aria-label="Minutos"
+                  value={editTime.slice(3, 5)}
+                  onChange={(e) => setEditTime(`${editTime.slice(0, 2)}:${e.target.value}`)}
+                  className="h-11 w-24 border border-input bg-transparent px-3 text-base"
+                >
+                  {MINUTES.map((m) => (
+                    <option key={m} value={m}>
+                      {m} min
+                    </option>
+                  ))}
+                </select>
+                <span className="text-sm text-muted-foreground">{timeLabel12(editTime)}</span>
+              </div>
+              <p className="mt-1.5 text-muted-foreground">
+                Elige cualquier hora y minuto. El cambio aplica solo a esta clase, en este día.
+              </p>
+            </fieldset>
             <label className="text-xs">
               <span className="eyebrow">Salón</span>
               <input

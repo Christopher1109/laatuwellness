@@ -257,6 +257,7 @@ export type Database = {
           manual_override: boolean
           module_key: string | null
           room: string
+          slot_start: string | null
           starts_at: string
           tokens_cost: number
         }
@@ -274,6 +275,7 @@ export type Database = {
           manual_override?: boolean
           module_key?: string | null
           room?: string
+          slot_start?: string | null
           starts_at: string
           tokens_cost?: number
         }
@@ -290,6 +292,7 @@ export type Database = {
           manual_override?: boolean
           module_key?: string | null
           room?: string
+          slot_start?: string | null
           starts_at?: string
           tokens_cost?: number
         }
@@ -2685,6 +2688,10 @@ export type Database = {
         }
       }
       renewal_status: { Args: { _user_id: string }; Returns: Json }
+      reschedule_class: {
+        Args: { _class_id: string; _start_time: string }
+        Returns: string
+      }
       set_auto_renewal: {
         Args: { _enabled: boolean; _plan_id: string }
         Returns: undefined
