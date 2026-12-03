@@ -25,9 +25,10 @@ export type Database = {
           entity_id: string | null
           entity_type: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           subject_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -38,7 +39,7 @@ export type Database = {
           entity_id?: string | null
           entity_type?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           subject_user_id?: string | null
         }
         Update: {
@@ -51,10 +52,47 @@ export type Database = {
           entity_id?: string | null
           entity_type?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           subject_user_id?: string | null
         }
         Relationships: []
+      }
+      auto_renewals: {
+        Row: {
+          created_at: string
+          family_id: string
+          plan_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          family_id: string
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          family_id?: string
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auto_renewals_family_id_fkey"
+            columns: ["family_id"]
+            isOneToOne: false
+            referencedRelation: "token_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auto_renewals_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "token_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bookings: {
         Row: {
@@ -71,6 +109,7 @@ export type Database = {
           user_id: string | null
           waitlisted_at: string | null
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           coach_credit?: boolean
@@ -117,6 +156,7 @@ export type Database = {
           id: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cancel_hours?: number
           fine_cents?: number
@@ -141,6 +181,7 @@ export type Database = {
           id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           checked_in_by?: string | null
@@ -177,6 +218,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -218,6 +260,7 @@ export type Database = {
           starts_at: string
           tokens_cost: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           capacity?: number
@@ -287,6 +330,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -350,6 +394,7 @@ export type Database = {
           min_attendance: number
           rate_cents: number
         }
+        ComputedFields: never
         Insert: {
           coach_id: string
           created_at?: string
@@ -384,6 +429,7 @@ export type Database = {
           sort_order: number
           specialty: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           bio?: string
@@ -411,6 +457,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           coupon_id: string
           created_at?: string
@@ -446,6 +493,7 @@ export type Database = {
           reward_tokens: number
           times_used: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -485,6 +533,7 @@ export type Database = {
           transaction_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credit_kind?: string
@@ -516,6 +565,7 @@ export type Database = {
           name: string
           secret: string
         }
+        ComputedFields: never
         Insert: {
           name: string
           secret?: string
@@ -535,6 +585,7 @@ export type Database = {
           product_id: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -570,6 +621,7 @@ export type Database = {
           name: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -604,6 +656,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number
           booking_id?: string | null
@@ -660,6 +713,7 @@ export type Database = {
           transaction_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -694,6 +748,7 @@ export type Database = {
           template: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cycle_end: string
           family_id?: string | null
@@ -721,6 +776,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           completed_by?: string | null
@@ -767,6 +823,7 @@ export type Database = {
           signed_at: string
           staff_id: string | null
         }
+        ComputedFields: never
         Insert: {
           full_name?: string
           id?: string
@@ -813,6 +870,7 @@ export type Database = {
           waived_at: string | null
           waived_by: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           created_at?: string
@@ -863,6 +921,7 @@ export type Database = {
           reason: string
           staff_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -900,6 +959,7 @@ export type Database = {
           staff_id: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hours?: number
@@ -939,6 +999,7 @@ export type Database = {
           sale_id: string
           unit_price_cents: number
         }
+        ComputedFields: never
         Insert: {
           description?: string
           id?: string
@@ -987,6 +1048,7 @@ export type Database = {
           total_cents: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           brand?: string | null
           created_at?: string
@@ -1030,11 +1092,11 @@ export type Database = {
           deliver_now: boolean
           error: string | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           other_cents: number
           other_method: string | null
           pinpad_request_id: string | null
-          plans: Json
+          plans: NonNullable<Json>
           refund_amount_cents: number | null
           refund_reason: string | null
           refunded_at: string | null
@@ -1046,6 +1108,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           amount_paid_cents?: number | null
@@ -1058,11 +1121,11 @@ export type Database = {
           deliver_now?: boolean
           error?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           other_cents?: number
           other_method?: string | null
           pinpad_request_id?: string | null
-          plans?: Json
+          plans?: NonNullable<Json>
           refund_amount_cents?: number | null
           refund_reason?: string | null
           refunded_at?: string | null
@@ -1086,11 +1149,11 @@ export type Database = {
           deliver_now?: boolean
           error?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           other_cents?: number
           other_method?: string | null
           pinpad_request_id?: string | null
-          plans?: Json
+          plans?: NonNullable<Json>
           refund_amount_cents?: number | null
           refund_reason?: string | null
           refunded_at?: string | null
@@ -1120,6 +1183,7 @@ export type Database = {
           serial_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           brand: string
@@ -1155,6 +1219,7 @@ export type Database = {
           unit: string
           unit_size: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           brand?: string
@@ -1204,6 +1269,7 @@ export type Database = {
           id: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string
           birth_date?: string | null
@@ -1229,22 +1295,23 @@ export type Database = {
       renewal_opt_outs: {
         Row: {
           cycle_end: string
-          family_id: string | null
           decided_at: string
+          family_id: string | null
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cycle_end: string
-          family_id?: string | null
           decided_at?: string
+          family_id?: string | null
           id?: string
           user_id: string
         }
         Update: {
           cycle_end?: string
-          family_id?: string | null
           decided_at?: string
+          family_id?: string | null
           id?: string
           user_id?: string
         }
@@ -1265,6 +1332,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auto_renew?: boolean
           brand?: string
@@ -1312,6 +1380,7 @@ export type Database = {
           module_key: string
           note: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1339,6 +1408,7 @@ export type Database = {
           module_key: string
           start_time: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1375,6 +1445,7 @@ export type Database = {
           start_time: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           actual_start?: string | null
@@ -1435,6 +1506,7 @@ export type Database = {
           staff_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           for_date?: string
@@ -1480,6 +1552,7 @@ export type Database = {
           start_time: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -1515,6 +1588,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           bookable?: boolean
           category?: string
@@ -1553,6 +1627,7 @@ export type Database = {
           user_id: string | null
           weekly_class_credits: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           class_credits_enabled?: boolean
@@ -1596,6 +1671,7 @@ export type Database = {
           staff_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1637,6 +1713,7 @@ export type Database = {
           transaction_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1672,6 +1749,7 @@ export type Database = {
           active: boolean
           available_from: string | null
           available_until: string | null
+          card_renewable: boolean
           category: string
           clip_recurring_link_url: string | null
           compare_at_price_cents: number | null
@@ -1702,13 +1780,14 @@ export type Database = {
           validity_days: number | null
           validity_months: number | null
           weekly_class_limit: number | null
-          card_renewable: boolean
           welcome_gift: boolean
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           available_from?: string | null
           available_until?: string | null
+          card_renewable?: boolean
           category?: string
           clip_recurring_link_url?: string | null
           compare_at_price_cents?: number | null
@@ -1739,13 +1818,13 @@ export type Database = {
           validity_days?: number | null
           validity_months?: number | null
           weekly_class_limit?: number | null
-          card_renewable?: boolean
           welcome_gift?: boolean
         }
         Update: {
           active?: boolean
           available_from?: string | null
           available_until?: string | null
+          card_renewable?: boolean
           category?: string
           clip_recurring_link_url?: string | null
           compare_at_price_cents?: number | null
@@ -1776,7 +1855,6 @@ export type Database = {
           validity_days?: number | null
           validity_months?: number | null
           weekly_class_limit?: number | null
-          card_renewable?: boolean
           welcome_gift?: boolean
         }
         Relationships: [
@@ -1807,6 +1885,7 @@ export type Database = {
           tokens: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_ends_at?: string | null
           access_starts_at?: string | null
@@ -1857,6 +1936,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1876,6 +1956,7 @@ export type Database = {
           signed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           full_name?: string
           signature_data: string
@@ -1898,6 +1979,7 @@ export type Database = {
           id: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           coach_id: string
           created_at?: string
@@ -2018,6 +2100,14 @@ export type Database = {
         Args: { _payment_method: string; _plan_id: string; _user_id: string }
         Returns: string
       }
+      admin_set_membership_period: {
+        Args: { _ends_on: string; _starts_on: string; _transaction_id: string }
+        Returns: string
+      }
+      assert_weekly_limit: {
+        Args: { _at: string; _cost: number; _kind: string; _user_id: string }
+        Returns: undefined
+      }
       birthday_in_year: { Args: { _bd: string; _y: number }; Returns: string }
       book_class:
         | {
@@ -2066,7 +2156,7 @@ export type Database = {
               isSetofReturn: false
             }
           }
-      booking_window_end: { Args: never; Returns: string }
+      booking_window_end: { Args: Record<PropertyKey, never>; Returns: string }
       can_view_coach: { Args: { _coach_id: string }; Returns: boolean }
       cancel_booking: {
         Args: { _booking_id: string }
@@ -2104,6 +2194,18 @@ export type Database = {
       class_taken_seats: { Args: { _class_id: string }; Returns: number[] }
       class_waitlist_count: { Args: { _class_id: string }; Returns: number }
       clear_check_in: { Args: { _booking_id: string }; Returns: boolean }
+      client_membership_periods: {
+        Args: { _user_id: string }
+        Returns: {
+          amount_cents: number
+          created_at: string
+          ends_at: string
+          payment_method: string
+          plan_name: string
+          starts_at: string
+          transaction_id: string
+        }[]
+      }
       client_place_order:
         | { Args: { _items: Json }; Returns: string }
         | { Args: { _items: Json; _note?: string }; Returns: string }
@@ -2169,7 +2271,7 @@ export type Database = {
           visits: number
         }[]
       }
-      coach_credit_status: { Args: never; Returns: Json }
+      coach_credit_status: { Args: Record<PropertyKey, never>; Returns: Json }
       coach_credit_usage: {
         Args: { _from: string; _to: string }
         Returns: Json
@@ -2207,11 +2309,12 @@ export type Database = {
       credit_balances: { Args: { _user_id: string }; Returns: Json }
       days_to_birthday: { Args: { _bd: string; _d: string }; Returns: number }
       due_membership_reminders: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           auto_renew_plan: string
           email: string
           ends_at: string
+          family_id: string
           full_name: string
           is_founders: boolean
           plan_name: string
@@ -2219,7 +2322,7 @@ export type Database = {
         }[]
       }
       due_renewals: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           amount_cents: number
           customer_id: string
@@ -2231,6 +2334,10 @@ export type Database = {
           stripe_env: string
           user_id: string
         }[]
+      }
+      enable_auto_renewal_for: {
+        Args: { _plan_id: string; _user_id: string }
+        Returns: undefined
       }
       freeze_membership: {
         Args: { _days: number; _user_id: string }
@@ -2324,7 +2431,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      link_existing_staff_accounts: { Args: never; Returns: undefined }
+      link_existing_staff_accounts: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       log_activity: {
         Args: {
           _action: string
@@ -2357,6 +2467,19 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      membership_cycles: {
+        Args: { _user_id?: string }
+        Returns: {
+          ends_at: string
+          family_id: string
+          is_daily: boolean
+          plan_id: string
+          plan_name: string
+          starts_at: string
+          stripe_subscription: boolean
+          user_id: string
+        }[]
       }
       membership_day_usage: {
         Args: { _at: string; _user_id: string }
@@ -2395,7 +2518,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      opt_out_renewal: { Args: never; Returns: undefined }
+      my_auto_renewals: { Args: Record<PropertyKey, never>; Returns: Json }
+      opt_out_renewal: { Args: { _family_id?: string }; Returns: undefined }
       person_label: { Args: { _user_id: string }; Returns: string }
       pick_credit_kind: {
         Args: { _required: string; _user_id: string }
@@ -2430,7 +2554,10 @@ export type Database = {
         Args: { _payment_id: string }
         Returns: string
       }
-      pos_recent_sales: { Args: { _limit?: number }; Returns: Json }
+      pos_recent_sales: {
+        Args: { _from?: string; _limit?: number; _to?: string }
+        Returns: Json
+      }
       pos_refund_preview: {
         Args: { _id: string; _kind: string }
         Returns: Json
@@ -2474,7 +2601,7 @@ export type Database = {
         Returns: number
       }
       recovery_clients: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           doris_fb: number
@@ -2511,7 +2638,57 @@ export type Database = {
         Args: { _booking_id: string; _kind: string; _user_id: string }
         Returns: string
       }
+      renewable_plan_for: {
+        Args: { _family_id: string }
+        Returns: {
+          active: boolean
+          available_from: string | null
+          available_until: string | null
+          card_renewable: boolean
+          category: string
+          clip_recurring_link_url: string | null
+          compare_at_price_cents: number | null
+          created_at: string
+          credit_kind: string
+          currency: string
+          daily_class_limit: number | null
+          description: string
+          excludes: string
+          id: string
+          includes: string
+          is_promo: boolean
+          is_staff_only: boolean
+          max_sales: number | null
+          membership_starts_at: string | null
+          name: string
+          new_clients_only: boolean
+          no_show_penalty: boolean
+          price_cents: number
+          purchasable_once: boolean
+          recurring: boolean
+          renews_plan_id: string | null
+          sort_order: number
+          stripe_price_id: string
+          subtitle: string
+          terms: string
+          tokens: number
+          validity_days: number | null
+          validity_months: number | null
+          weekly_class_limit: number | null
+          welcome_gift: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "token_plans"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       renewal_status: { Args: { _user_id: string }; Returns: Json }
+      set_auto_renewal: {
+        Args: { _enabled: boolean; _plan_id: string }
+        Returns: undefined
+      }
       set_client_details: {
         Args: { _birth_date: string; _health_notes: string; _user_id: string }
         Returns: undefined
