@@ -11,3 +11,17 @@ describe("hora de una clase para editarla", () => {
     expect(timeLabel12("18:15")).toBe("6:15 p. m.");
   });
 });
+
+describe("selector de hora", () => {
+  it("suma y resta minutos sin salirse del día", async () => {
+    const { fromMinutes, toMinutes } = await import("./class-time");
+    expect(fromMinutes(toMinutes("07:55") + 10)).toBe("08:05");
+    expect(fromMinutes(toMinutes("00:00") - 5)).toBe("23:55");
+  });
+  it("convierte de 12 a 24 horas", async () => {
+    const { from12 } = await import("./class-time");
+    expect(from12(12, 0, false)).toBe("00:00");
+    expect(from12(12, 30, true)).toBe("12:30");
+    expect(from12(7, 5, true)).toBe("19:05");
+  });
+});
