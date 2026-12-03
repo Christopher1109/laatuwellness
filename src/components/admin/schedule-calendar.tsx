@@ -18,7 +18,8 @@ import {
   startOfWeek,
 } from "date-fns";
 import { es } from "date-fns/locale";
-import { HOURS, MINUTES, monterreyTime, timeLabel12 } from "@/lib/class-time";
+import { monterreyTime, timeLabel12 } from "@/lib/class-time";
+import { ClassTimePicker } from "@/components/admin/class-time-picker";
 import { ChevronLeft, ChevronRight, MapPin, Users, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -923,6 +924,24 @@ function ClassDetailDrawer({
     void qc.invalidateQueries({ queryKey: ["classes"] });
     void qc.invalidateQueries({ queryKey: ["app-day-classes"] });
     void qc.invalidateQueries({ queryKey: ["coach-classes"] });
+    // Vistas que muestran la hora de la clase (cambio de horario).
+    for (const key of [
+      "admin-classes",
+      "admin-schedule-counts",
+      "app-bookings",
+      "bookings",
+      "my-bookings",
+      "checkin-classes",
+      "client-detail-bookings",
+      "coach-public-schedule",
+      "coach-class-stats",
+      "dashboard-today-classes",
+      "dashboard-today-counts",
+      "payroll-coach-classes",
+      "shift-day-classes",
+    ]) {
+      void qc.invalidateQueries({ queryKey: [key] });
+    }
   };
 
   const editClass = useMutation({
@@ -1371,39 +1390,15 @@ function ClassDetailDrawer({
             }}
           >
             <fieldset className="text-xs sm:col-span-2">
-              <legend className="eyebrow">Hora de inicio</legend>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <select
-                  name="hour"
-                  aria-label="Hora"
-                  value={editTime.slice(0, 2)}
-                  onChange={(e) => setEditTime(`${e.target.value}:${editTime.slice(3, 5)}`)}
-                  className="h-11 w-24 border border-input bg-transparent px-3 text-base"
-                >
-                  {HOURS.map((h) => (
-                    <option key={h} value={h}>
-                      {h} h
-                    </option>
-                  ))}
-                </select>
-                <span aria-hidden>:</span>
-                <select
-                  name="minute"
-                  aria-label="Minutos"
-                  value={editTime.slice(3, 5)}
-                  onChange={(e) => setEditTime(`${editTime.slice(0, 2)}:${e.target.value}`)}
-                  className="h-11 w-24 border border-input bg-transparent px-3 text-base"
-                >
-                  {MINUTES.map((m) => (
-                    <option key={m} value={m}>
-                      {m} min
-                    </option>
-                  ))}
-                </select>
-                <span className="text-sm text-muted-foreground">{timeLabel12(editTime)}</span>
-              </div>
+              <legend className="eyebrow mb-2">Hora de inicio</legend>
+              <ClassTimePicker
+                value={editTime}
+                original={monterreyTime(cls.starts_at)}
+                onChange={setEditTime}
+              />
               <p className="mt-1.5 text-muted-foreground">
-                Elige cualquier hora y minuto. El cambio aplica solo a esta clase, en este día.
+                Cambia solo esta clase, en este día. Se actualiza en la página web, la app, el
+                perfil del coach, check-in y nómina.
               </p>
             </fieldset>
             <label className="text-xs">

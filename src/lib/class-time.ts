@@ -20,3 +20,22 @@ export function timeLabel12(time: string): string {
   const [h = 0, m = 0] = time.split(":").map(Number);
   return `${h % 12 === 0 ? 12 : h % 12}:${pad(m)} ${h < 12 ? "a. m." : "p. m."}`;
 }
+
+/** "HH:mm" → minutos desde medianoche. */
+export function toMinutes(time: string): number {
+  const [h = 0, m = 0] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+/** Minutos desde medianoche → "HH:mm" (se queda dentro del mismo día). */
+export function fromMinutes(total: number): string {
+  const day = 24 * 60;
+  const t = ((Math.round(total) % day) + day) % day;
+  return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
+}
+
+/** Hora de 12 h + a. m./p. m. → "HH:mm" de 24 h. */
+export function from12(hour12: number, minute: number, pm: boolean): string {
+  const h = (hour12 % 12) + (pm ? 12 : 0);
+  return `${pad(h)}:${pad(minute)}`;
+}
