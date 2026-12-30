@@ -744,6 +744,9 @@ function CoachClassesView({ coachId }: { coachId: string }) {
               ? classTitle(classTypes?.get(rosterFor.class_type_id), rosterFor.starts_at)
               : undefined
           }
+          onTypeChanged={(typeId) =>
+            setRosterFor((prev) => (prev ? { ...prev, class_type_id: typeId } : prev))
+          }
           onClose={() => setRosterFor(null)}
         />
       ) : null}
@@ -831,13 +834,140 @@ function ClassBlock({
   );
 }
 
+const CLASS_TYPE_ERRORS: Record<string, string> = {
+  CLASS_PAST: "Esa clase ya empezó o ya no está activa; no se puede cambiar.",
+  TYPE_NOT_AVAILABLE: "Ese tipo de clase no está disponible para este salón.",
+  FORBIDDEN: "Solo puedes cambiar el tipo de tus propias clases.",
+};
+
+/** La coach (o el equipo) cambia qué clase se da ese día; las reservas se quedan igual. */
+function ClassTypeChanger({
+  cls,
+  reserved,
+  onChanged,
+}: {
+  cls: ClassRow;
+  reserved: number;
+  onChanged: (typeId: string) => void;
+}) {
+  const qc = useQueryClient();
+  const [typeId, setTypeId] = useState(cls.class_type_id ?? "");
+
+  const { data: types } = useQuery({
+    queryKey: ["class-type-options", cls.module_key],
+    enabled: !!cls.module_key,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("class_types")
+        .select("id, name, credit_kind")
+        .eq("module_key", cls.module_key!)
+        .eq("active", true)
+        .order("sort_order")
+        .order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+  // Solo tipos que se pagan con el mismo crédito, igual que en la base.
+  const currentKind = types?.find((t) => t.id === cls.class_type_id)?.credit_kind ?? null;
+  const options = (types ?? []).filter((t) => (t.credit_kind ?? null) === currentKind);
+
+  const save = useMutation({
+    mutationFn: async (next: string) => {
+      const { error } = await supabase.rpc("set_class_type", {
+        _class_id: cls.id,
+        _class_type_id: next,
+      });
+      if (error) throw error;
+      return next;
+    },
+    onSuccess: (next) => {
+      toast.success("Tipo de clase actualizado. Ya se ve en la página y la app.");
+      onChanged(next);
+      for (const key of [
+        "coach-classes",
+        "classes",
+        "app-day-classes",
+        "app-bookings",
+        "my-bookings",
+        "bookings",
+        "admin-classes",
+        "admin-schedule-classes",
+        "admin-schedule-class",
+        "checkin-classes",
+        "coach-public-schedule",
+        "dashboard-today-classes",
+      ]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
+    onError: (e: Error) => {
+      const key = Object.keys(CLASS_TYPE_ERRORS).find((k) => e.message.includes(k));
+      toast.error(key ? CLASS_TYPE_ERRORS[key] : "No se pudo cambiar el tipo de clase.");
+    },
+  });
+
+  if (options.length === 0) return null;
+  const known = options.some((t) => t.id === typeId);
+  const dirty = known && typeId !== cls.class_type_id;
+
+  return (
+    <form
+      className="mt-5 border border-border p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (dirty) save.mutate(typeId);
+      }}
+    >
+      <label className="block text-xs">
+        <span className="eyebrow">Tipo de clase</span>
+        <select
+          value={known ? typeId : ""}
+          disabled={save.isPending}
+          onChange={(e) => setTypeId(e.target.value)}
+          className={input}
+        >
+          {known ? null : (
+            <option value="" disabled>
+              Elige el tipo de clase
+            </option>
+          )}
+          {options.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {dirty && reserved > 0 ? (
+        <p className="mt-2 text-xs text-amber-700">
+          {reserved === 1
+            ? "Ya hay 1 persona reservada: conserva su lugar"
+            : `Ya hay ${reserved} personas reservadas: conservan su lugar`}
+          , pero el sistema no les avisa del cambio.
+        </p>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">El cambio aplica solo a esta clase.</p>
+      )}
+      <button
+        disabled={!dirty || save.isPending}
+        className="mt-3 w-full bg-foreground px-4 py-3 text-[0.7rem] uppercase tracking-[0.16em] text-background disabled:opacity-40 sm:w-auto"
+      >
+        {save.isPending ? "Guardando…" : "Guardar cambio"}
+      </button>
+    </form>
+  );
+}
+
 function ClassRosterPopout({
   cls,
   typeName,
+  onTypeChanged,
   onClose,
 }: {
   cls: ClassRow;
   typeName: string | undefined;
+  onTypeChanged: (typeId: string) => void;
   onClose: () => void;
 }) {
   const {
@@ -874,6 +1004,13 @@ function ClassRosterPopout({
       <p className="mt-1 text-xs text-muted-foreground">
         {cls.room} · cupo {cls.capacity}
       </p>
+      {new Date(cls.starts_at).getTime() > Date.now() ? (
+        <ClassTypeChanger
+          cls={cls}
+          reserved={(roster ?? []).filter((r) => r.status === "reservada").length}
+          onChanged={onTypeChanged}
+        />
+      ) : null}
       {isLoading ? <p className="mt-4 text-sm text-muted-foreground">Cargando…</p> : null}
       {error ? (
         <p className="mt-4 text-sm text-destructive">No se pudo cargar la lista de esta clase.</p>
