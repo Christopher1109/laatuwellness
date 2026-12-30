@@ -2696,6 +2696,10 @@ export type Database = {
         Args: { _enabled: boolean; _plan_id: string }
         Returns: undefined
       }
+      set_class_type: {
+        Args: { _class_id: string; _class_type_id: string }
+        Returns: string
+      }
       set_client_details: {
         Args: { _birth_date: string; _health_notes: string; _user_id: string }
         Returns: undefined
